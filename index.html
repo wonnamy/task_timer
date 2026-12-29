@@ -1,0 +1,2922 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
+  <meta name="theme-color" content="#e7e9ec" />
+  <meta name="mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="default" />
+  <meta name="apple-mobile-web-app-title" content="RINRIN" />
+  <title>RINRIN Task Timer</title>
+  <link rel="manifest" href="./manifest.webmanifest" />
+  <link rel="icon" type="image/png" sizes="192x192" href="./icons/icon-192.png" />
+  <link rel="apple-touch-icon" href="./icons/icon-192.png" />
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Gaegu:wght@400;700&family=Noto+Sans+KR:wght@400;500;600&display=swap" rel="stylesheet">
+  <style>
+    :root {
+      --bg-desk: #d9d6cf;
+      --plastic-light: #f4f5f6;
+      --plastic-base: #e7e9ec;
+      --plastic-mid: #dcdfe3;
+      --plastic-dark: #c5c9cf;
+      --plastic-shadow: #aeb3ba;
+      --paper-bg: #fafaf7;
+      --paper-shadow: #e6e5e0;
+      --paper-top: #f7f7f4;
+      --paper-mid: #fcfcfa;
+      --paper-bot: #f4f4f0;
+      --ink: #2c2f33;
+      --ink-muted: #7b8088;
+      --lcd-bg: #a9ae9f;
+      --lcd-bg-dark: #989e8e;
+      --lcd-seg-on: #232820;
+      --lcd-seg-off: rgba(35, 40, 32, 0.085);
+      --font-hand: 'Gaegu', 'Nanum Pen Script', cursive, sans-serif;
+      --font-sans: 'Noto Sans KR', -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
+      --active-font: var(--font-hand);
+      --active-font-size: 18px;
+    }
+
+    body.font-clean {
+      --active-font: var(--font-sans);
+      --active-font-size: 13.5px;
+    }
+
+    * {
+      box-sizing: border-box;
+      -webkit-tap-highlight-color: transparent;
+    }
+
+    html {
+      margin: 0;
+      padding: 0;
+      overscroll-behavior: none;
+    }
+
+    body {
+      margin: 0;
+      min-height: 100vh;
+      min-height: 100dvh;
+      font-family: var(--font-sans);
+      background:
+        radial-gradient(circle at 25% 18%, #e6e3dc 0%, #d4d0c8 55%, #c5c0b6 100%);
+      color: var(--ink);
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      padding: calc(16px + env(safe-area-inset-top)) 14px calc(24px + env(safe-area-inset-bottom));
+      user-select: none;
+      overscroll-behavior: none;
+    }
+
+    /* Main Stage */
+    .stage {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 16px;
+      width: 100%;
+      max-width: 480px;
+    }
+
+    /* External collapsible minimal toolbar */
+    .toolbar {
+      width: 100%;
+      max-width: 446px;
+      background: rgba(255, 255, 255, 0.56);
+      backdrop-filter: blur(10px);
+      -webkit-backdrop-filter: blur(10px);
+      border: 1px solid rgba(255, 255, 255, 0.72);
+      border-radius: 16px;
+      box-shadow: 0 4px 16px rgba(40, 42, 46, 0.07);
+      overflow: hidden;
+      transition: background 0.2s ease, box-shadow 0.2s ease;
+    }
+
+    .toolbar.expanded {
+      background: rgba(255, 255, 255, 0.72);
+      box-shadow: 0 8px 22px rgba(40, 42, 46, 0.11);
+    }
+
+    .toolbar-summary {
+      width: 100%;
+      border: none;
+      background: transparent;
+      padding: 7px 13px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      cursor: pointer;
+      color: #484d55;
+      font-family: var(--font-sans);
+      font-size: 12px;
+      font-weight: 500;
+      transition: background 0.15s ease;
+    }
+
+    .toolbar-summary:hover {
+      background: rgba(255, 255, 255, 0.42);
+    }
+
+    .toolbar-summary-left {
+      display: inline-flex;
+      align-items: center;
+      gap: 7px;
+      min-width: 0;
+    }
+
+    .summary-color-dot {
+      width: 11px;
+      height: 11px;
+      border-radius: 50%;
+      border: 1px solid rgba(0, 0, 0, 0.16);
+      background: var(--paper-mid);
+      flex-shrink: 0;
+      box-shadow: inset 0 1px 1px rgba(255, 255, 255, 0.8);
+    }
+
+    .summary-card-name {
+      font-weight: 600;
+      color: #363a40;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      max-width: 210px;
+    }
+
+    .toolbar-summary-right {
+      display: inline-flex;
+      align-items: center;
+      gap: 4px;
+      font-size: 11.5px;
+      color: #6a7079;
+      flex-shrink: 0;
+    }
+
+    .toolbar-chevron {
+      display: inline-block;
+      transition: transform 0.24s cubic-bezier(0.22, 1, 0.36, 1);
+      font-size: 10px;
+    }
+
+    .toolbar.expanded .toolbar-chevron {
+      transform: rotate(180deg);
+    }
+
+    .toolbar-drawer {
+      display: grid;
+      grid-template-rows: 0fr;
+      opacity: 0;
+      transition: grid-template-rows 0.26s cubic-bezier(0.22, 1, 0.36, 1), opacity 0.2s ease;
+    }
+
+    .toolbar.expanded .toolbar-drawer {
+      grid-template-rows: 1fr;
+      opacity: 1;
+    }
+
+    .toolbar-drawer-inner {
+      overflow: hidden;
+    }
+
+    .toolbar-content {
+      padding: 4px 12px 11px;
+      border-top: 1px solid rgba(0, 0, 0, 0.06);
+      display: flex;
+      flex-direction: column;
+      gap: 9px;
+    }
+
+    .toolbar-row {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 6px;
+    }
+
+    .toolbar-group {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      flex-wrap: wrap;
+    }
+
+    /* Pastel paper-sheet tabs inside expanded toolbar */
+    .sheet-tabs-row {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      flex-wrap: wrap;
+    }
+
+    .sheet-tab {
+      border: 1.5px solid rgba(0, 0, 0, 0.1);
+      color: #35393f;
+      font-family: var(--font-sans);
+      font-size: 11.5px;
+      font-weight: 600;
+      border-radius: 10px;
+      padding: 5px 10px;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+      transition: transform 0.14s ease, box-shadow 0.14s ease, border-color 0.14s ease;
+      box-shadow: 0 1px 2px rgba(0, 0, 0, 0.05), inset 0 1px 0 rgba(255, 255, 255, 0.65);
+      max-width: 150px;
+    }
+
+    .sheet-tab-label {
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+
+    .sheet-tab:hover {
+      transform: translateY(-1px);
+      border-color: rgba(0, 0, 0, 0.24);
+    }
+
+    .sheet-tab.active {
+      border-color: #363a40;
+      box-shadow: 0 2px 6px rgba(40, 44, 50, 0.14), inset 0 1px 0 rgba(255, 255, 255, 0.8);
+    }
+
+    .sheet-tab-check {
+      font-size: 10px;
+      opacity: 0.78;
+    }
+
+    .paper-swatches {
+      display: flex;
+      align-items: center;
+      gap: 7px;
+      flex-wrap: wrap;
+    }
+
+    .swatch-btn {
+      width: 24px;
+      height: 24px;
+      border-radius: 50%;
+      border: 1.5px solid rgba(0, 0, 0, 0.14);
+      padding: 0;
+      cursor: pointer;
+      position: relative;
+      transition: transform 0.14s ease, box-shadow 0.14s ease, border-color 0.14s ease;
+      box-shadow: inset 0 1px 2px rgba(255, 255, 255, 0.85), 0 1px 2px rgba(0, 0, 0, 0.08);
+    }
+
+    .swatch-btn:hover {
+      transform: scale(1.12);
+    }
+
+    .swatch-btn.active {
+      border-color: #363a40;
+      box-shadow: 0 0 0 2px rgba(255, 255, 255, 0.95), 0 0 0 3.5px #363a40;
+      transform: scale(1.06);
+    }
+
+    .new-sheet-box {
+      display: flex;
+      flex-direction: column;
+      gap: 9px;
+      padding: 11px 12px;
+      border-radius: 13px;
+      border: 1.5px dashed rgba(0, 0, 0, 0.15);
+      transition: background 0.2s ease;
+    }
+
+    .new-sheet-input-row {
+      display: flex;
+      gap: 7px;
+      align-items: center;
+    }
+
+    .new-sheet-input {
+      flex: 1;
+      min-width: 0;
+      border: 1px solid rgba(0, 0, 0, 0.14);
+      background: rgba(255, 255, 255, 0.82);
+      border-radius: 9px;
+      padding: 7px 10px;
+      font-family: var(--font-sans);
+      font-size: 12.5px;
+      color: #2c2f33;
+      outline: none;
+    }
+
+    .new-sheet-input:focus {
+      border-color: #4a515c;
+      background: #ffffff;
+    }
+
+    .tb-btn, .tb-select {
+      appearance: none;
+      border: 1px solid rgba(0, 0, 0, 0.09);
+      background: rgba(255, 255, 255, 0.85);
+      color: #363a40;
+      font-family: var(--font-sans);
+      font-size: 12px;
+      font-weight: 500;
+      border-radius: 10px;
+      padding: 6px 10px;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+      transition: all 0.15s ease;
+      box-shadow: 0 1px 2px rgba(0, 0, 0, 0.04);
+    }
+
+    .tb-btn:hover, .tb-select:hover {
+      background: #ffffff;
+      border-color: rgba(0, 0, 0, 0.18);
+      transform: translateY(-0.5px);
+    }
+
+    .tb-btn:active {
+      transform: translateY(0.5px) scale(0.98);
+    }
+
+    .tb-btn.active {
+      background: #34383e;
+      color: #ffffff;
+      border-color: #34383e;
+    }
+
+    .tb-select {
+      padding-right: 24px;
+      background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='12' viewBox='0 0 24 24' fill='none' stroke='%23555' stroke-width='2.4' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpolyline points='6 9 12 15 18 9'/%3E%3C/svg%3E");
+      background-repeat: no-repeat;
+      background-position: right 8px center;
+      max-width: 145px;
+      text-overflow: ellipsis;
+    }
+
+    /* ============================
+       PHYSICAL RINRIN DEVICE CHASSIS
+       ============================ */
+    .device-wrapper {
+      position: relative;
+      width: 100%;
+      max-width: 446px;
+    }
+
+    .device {
+      position: relative;
+      width: 100%;
+      background: linear-gradient(155deg, #f3f4f6 0%, #e8eaed 42%, #dfe2e6 100%);
+      border-radius: 34px;
+      box-shadow:
+        /* Outer cast shadow */
+        0 26px 50px rgba(38, 41, 48, 0.24),
+        0 8px 18px rgba(38, 41, 48, 0.14),
+        /* 3D plastic side edge thickness */
+        0 6px 0 #c6cacf,
+        /* Inner rim lighting */
+        inset 0 2px 2px rgba(255, 255, 255, 0.92),
+        inset 2px 0 3px rgba(255, 255, 255, 0.65),
+        inset -2px -3px 5px rgba(140, 146, 155, 0.35);
+      overflow: hidden;
+      transition: transform 0.25s ease;
+    }
+
+    /* Subtle matte plastic micro-grain */
+    .device::before {
+      content: '';
+      position: absolute;
+      inset: 0;
+      pointer-events: none;
+      border-radius: 34px;
+      background-image: radial-gradient(rgba(0, 0, 0, 0.018) 1px, transparent 0);
+      background-size: 4px 4px;
+      z-index: 1;
+    }
+
+    /* --- TOP HEADER --- */
+    .device-header {
+      position: relative;
+      z-index: 3;
+      display: grid;
+      grid-template-columns: 124px 1fr 84px;
+      align-items: center;
+      padding: 18px 20px 16px 20px;
+      background: linear-gradient(180deg, #f2f3f5 0%, #e7e9ec 100%);
+      border-bottom: 1.5px solid rgba(135, 140, 148, 0.38);
+      box-shadow:
+        0 1.5px 0 rgba(255, 255, 255, 0.85),
+        inset 0 -3px 6px rgba(150, 156, 164, 0.14);
+    }
+
+    /* LCD Bezel & Screen */
+    .lcd-bezel {
+      width: 118px;
+      height: 54px;
+      border-radius: 27px;
+      padding: 5px;
+      background: linear-gradient(145deg, #ced2d8 0%, #eceef0 100%);
+      box-shadow:
+        inset 2px 3px 5px rgba(110, 115, 122, 0.45),
+        inset -1px -2px 3px rgba(255, 255, 255, 0.85),
+        0 1px 1px rgba(255, 255, 255, 0.8);
+      cursor: pointer;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      transition: filter 0.15s ease;
+    }
+
+    .lcd-bezel:hover {
+      filter: brightness(1.02);
+    }
+
+    .lcd-screen {
+      width: 100%;
+      height: 100%;
+      border-radius: 22px;
+      background: linear-gradient(165deg, #a7ad9d 0%, #b5baa9 52%, #a2a898 100%);
+      box-shadow:
+        inset 0 2px 6px rgba(40, 46, 34, 0.42),
+        inset 0 -1px 2px rgba(255, 255, 255, 0.25);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      position: relative;
+      overflow: hidden;
+      padding: 0 9px;
+    }
+
+    /* Subtle LCD glass reflection */
+    .lcd-screen::after {
+      content: '';
+      position: absolute;
+      inset: 0;
+      background: linear-gradient(135deg, rgba(255, 255, 255, 0.18) 0%, rgba(255, 255, 255, 0) 48%);
+      pointer-events: none;
+    }
+
+    .lcd-screen.alarm-flash {
+      animation: lcdAlarm 0.5s steps(2, start) infinite;
+    }
+
+    @keyframes lcdAlarm {
+      0% { background: linear-gradient(165deg, #c6ccb8 0%, #d4dac6 100%); }
+      50% { background: linear-gradient(165deg, #9aa090 0%, #8f9684 100%); }
+    }
+
+    .lcd-svg {
+      width: 100%;
+      height: 36px;
+      display: block;
+    }
+
+    .seg {
+      fill: var(--lcd-seg-off);
+      transition: fill 0.05s linear;
+    }
+
+    .seg.on {
+      fill: var(--lcd-seg-on);
+    }
+
+    .lcd-label {
+      fill: var(--lcd-seg-on);
+      font-family: 'Noto Sans KR', sans-serif;
+      font-weight: 700;
+      font-size: 6.8px;
+      opacity: 0.82;
+    }
+
+    .lcd-colon {
+      fill: var(--lcd-seg-on);
+      transition: opacity 0.08s linear;
+    }
+
+    .lcd-colon.dim {
+      opacity: 0.12;
+    }
+
+    .lcd-dir {
+      fill: var(--lcd-seg-off);
+    }
+
+    .lcd-dir.on {
+      fill: var(--lcd-seg-on);
+    }
+
+    /* Brand Logo */
+    .brand-logo {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      pointer-events: none;
+    }
+
+    .brand-logo svg {
+      width: 96px;
+      height: auto;
+      opacity: 0.82;
+    }
+
+    /* Jog Shuttle Dial */
+    .dial-well {
+      width: 78px;
+      height: 78px;
+      border-radius: 50%;
+      justify-self: end;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      background: linear-gradient(145deg, #c9cdd3, #eef0f2);
+      box-shadow:
+        inset 2px 3px 6px rgba(105, 110, 118, 0.45),
+        inset -2px -2px 4px rgba(255, 255, 255, 0.85);
+      position: relative;
+    }
+
+    .jog-dial {
+      width: 70px;
+      height: 70px;
+      border-radius: 50%;
+      position: relative;
+      cursor: grab;
+      touch-action: none;
+      --dial-angle: 0deg;
+      --dial-scale: 1;
+      transform: rotate(var(--dial-angle)) scale(var(--dial-scale));
+      /* Knurled ribbed plastic rim */
+      background:
+        repeating-conic-gradient(
+          from 0deg,
+          #d7dbe0 0deg 3deg,
+          #f5f6f8 3deg 6deg,
+          #c4c8ce 6deg 9deg
+        );
+      box-shadow:
+        0 6px 12px rgba(45, 50, 58, 0.28),
+        0 2px 4px rgba(45, 50, 58, 0.2),
+        inset 0 1px 1px rgba(255, 255, 255, 0.9);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      transition: transform 0.06s ease-out, box-shadow 0.08s ease;
+    }
+
+    .jog-dial:active,
+    .jog-dial.dragging {
+      cursor: grabbing;
+    }
+
+    .jog-dial.pressed {
+      --dial-scale: 0.95;
+      box-shadow:
+        0 2px 5px rgba(45, 50, 58, 0.25),
+        0 1px 2px rgba(45, 50, 58, 0.18);
+    }
+
+    /* Smooth matte top cap of the jog shuttle */
+    .jog-cap {
+      width: 59px;
+      height: 59px;
+      border-radius: 50%;
+      background: radial-gradient(circle at 35% 30%, #f8f9fa 0%, #eceef0 58%, #dfe2e6 100%);
+      box-shadow:
+        inset 0 2px 3px rgba(255, 255, 255, 0.95),
+        inset 0 -2px 4px rgba(145, 150, 158, 0.35),
+        0 0 0 1px rgba(160, 165, 173, 0.3);
+      position: relative;
+      pointer-events: none;
+    }
+
+    /* Subtle rotating indicator dimple on the knob cap */
+    .jog-indicator {
+      position: absolute;
+      top: 7px;
+      left: 50%;
+      transform: translateX(-50%);
+      width: 5px;
+      height: 5px;
+      border-radius: 50%;
+      background: rgba(125, 130, 138, 0.38);
+      box-shadow: inset 0 1px 1.5px rgba(60, 64, 70, 0.45), 0 0.5px 0 rgba(255, 255, 255, 0.8);
+    }
+
+    .dial-tooltip {
+      position: absolute;
+      bottom: -15px;
+      left: 50%;
+      transform: translateX(-50%);
+      font-size: 9.5px;
+      color: #7c828b;
+      white-space: nowrap;
+      pointer-events: none;
+      opacity: 0.8;
+      letter-spacing: -0.2px;
+    }
+
+    /* --- MAIN CHECKLIST BODY --- */
+    .device-body {
+      position: relative;
+      z-index: 2;
+      padding: 16px 18px 20px 18px;
+      display: grid;
+      grid-template-columns: 84px 1fr 78px;
+      column-gap: 10px;
+      align-items: stretch;
+    }
+
+    /* Paper Insert Layer visual feedback when sliding out/in */
+    .paper-layer-anim {
+      transition: transform 0.38s cubic-bezier(0.22, 1, 0.36, 1), opacity 0.25s ease;
+    }
+
+    .device.paper-out .paper-content {
+      transform: translateY(28px);
+      opacity: 0.12;
+    }
+
+    .paper-content {
+      transition: transform 0.38s cubic-bezier(0.22, 1, 0.36, 1), opacity 0.28s ease;
+    }
+
+    /* Left Column: 2 Category Windows (5 rows each) */
+    .categories-col {
+      display: grid;
+      grid-template-rows: 1fr 1fr;
+      row-gap: 10px;
+    }
+
+    .category-slot {
+      position: relative;
+      border-radius: 13px;
+      padding: 4px;
+      background: linear-gradient(145deg, #cfd3d9 0%, #eceef1 100%);
+      box-shadow:
+        inset 2px 2.5px 5px rgba(120, 125, 133, 0.42),
+        inset -1.5px -1.5px 3px rgba(255, 255, 255, 0.85),
+        0 1px 0 rgba(255, 255, 255, 0.8);
+      display: flex;
+      overflow: hidden;
+    }
+
+    .category-paper {
+      width: 100%;
+      height: 100%;
+      border-radius: 9.5px;
+      background: linear-gradient(180deg, var(--paper-top) 0%, var(--paper-mid) 50%, var(--paper-bot) 100%);
+      box-shadow:
+        inset 0 2px 4px rgba(80, 84, 90, 0.15),
+        inset 1px 0 3px rgba(80, 84, 90, 0.08);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 8px 6px;
+      overflow: hidden;
+      transition: background 0.25s ease;
+    }
+
+    .category-input {
+      width: 100%;
+      max-height: 100%;
+      border: none;
+      outline: none;
+      background: transparent;
+      text-align: center;
+      font-family: var(--active-font);
+      font-size: calc(var(--active-font-size) + 2px);
+      font-weight: 700;
+      line-height: 1.3;
+      color: #464b52;
+      word-break: keep-all;
+      overflow-wrap: break-word;
+      overflow: hidden;
+      padding: 4px 2px;
+      cursor: text;
+      user-select: text;
+    }
+
+    .category-input:empty::before {
+      content: attr(data-placeholder);
+      color: #c2c5ca;
+      font-weight: 400;
+      pointer-events: none;
+    }
+
+    .category-slot:focus-within {
+      box-shadow:
+        inset 2px 2.5px 5px rgba(90, 110, 135, 0.45),
+        0 0 0 1.5px rgba(100, 128, 160, 0.35);
+    }
+
+    /* Middle Column: 10 Task Windows */
+    .tasks-col {
+      display: flex;
+      flex-direction: column;
+      gap: 7px;
+    }
+
+    .task-slot {
+      height: 41px;
+      border-radius: 11px;
+      padding: 3.5px;
+      background: linear-gradient(145deg, #cfd3d9 0%, #eef0f2 100%);
+      box-shadow:
+        inset 1.5px 2px 4px rgba(118, 123, 132, 0.42),
+        inset -1px -1.5px 3px rgba(255, 255, 255, 0.88),
+        0 1px 0 rgba(255, 255, 255, 0.78);
+      display: flex;
+      overflow: hidden;
+    }
+
+    .task-paper {
+      width: 100%;
+      height: 100%;
+      border-radius: 8px;
+      background: linear-gradient(180deg, var(--paper-top) 0%, var(--paper-mid) 48%, var(--paper-bot) 100%);
+      box-shadow:
+        inset 0 2px 3.5px rgba(70, 74, 80, 0.14),
+        inset 1px 0 2px rgba(70, 74, 80, 0.08);
+      display: flex;
+      align-items: center;
+      padding: 0 9px;
+      position: relative;
+      overflow: hidden;
+      transition: background 0.25s ease;
+    }
+
+    .task-input {
+      width: 100%;
+      height: 100%;
+      border: none;
+      outline: none;
+      background: transparent;
+      font-family: var(--active-font);
+      font-size: var(--active-font-size);
+      color: var(--ink);
+      letter-spacing: -0.2px;
+      padding: 0;
+      transition: opacity 0.2s ease, color 0.2s ease;
+    }
+
+    .task-input::placeholder {
+      color: #c5c8cd;
+    }
+
+    .task-slot:focus-within {
+      box-shadow:
+        inset 1.5px 2px 4px rgba(90, 110, 135, 0.45),
+        0 0 0 1.5px rgba(100, 128, 160, 0.35);
+    }
+
+    /* Right Column: 10 Physical Toggle Sliders (✓ / ✕) */
+    .toggles-col {
+      display: flex;
+      flex-direction: column;
+      gap: 7px;
+    }
+
+    .toggle-track {
+      height: 41px;
+      width: 78px;
+      border-radius: 21px;
+      position: relative;
+      cursor: pointer;
+      touch-action: pan-y;
+      background: linear-gradient(180deg, #cfd3d9 0%, #dfe2e6 55%, #e8eaed 100%);
+      box-shadow:
+        inset 2px 3px 5px rgba(112, 117, 126, 0.48),
+        inset -1px -2px 3px rgba(255, 255, 255, 0.85),
+        0 1px 0 rgba(255, 255, 255, 0.8);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 0 11px;
+      overflow: hidden;
+    }
+
+    .toggle-track:focus-visible {
+      outline: 2px solid #5a7ca5;
+      outline-offset: 2px;
+    }
+
+    /* Molded engraved icons inside the track: ✓ on LEFT, ✕ on RIGHT */
+    .track-icon {
+      width: 16px;
+      height: 16px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      pointer-events: none;
+      z-index: 1;
+      transition: opacity 0.2s ease, transform 0.2s ease, color 0.2s ease;
+    }
+
+    .track-icon.check-icon {
+      color: #6b727a;
+      filter: drop-shadow(0 1px 0 rgba(255, 255, 255, 0.85));
+    }
+
+    .track-icon.cross-icon {
+      color: #6b727a;
+      filter: drop-shadow(0 1px 0 rgba(255, 255, 255, 0.85));
+    }
+
+    /* When checked (thumb on RIGHT, ✓ visible on LEFT) */
+    .toggle-track.is-done .check-icon {
+      color: #2f7d57;
+      transform: scale(1.06);
+    }
+
+    /* When unchecked (thumb on LEFT, ✕ visible on RIGHT) */
+    .toggle-track:not(.is-done) .cross-icon {
+      color: #8f4f4f;
+      transform: scale(1.04);
+    }
+
+    /* Sliding circular plastic knob with vertical grip ridge */
+    .toggle-thumb {
+      position: absolute;
+      top: 4px;
+      left: 4px;
+      width: 33px;
+      height: 33px;
+      border-radius: 50%;
+      z-index: 2;
+      background: radial-gradient(circle at 35% 30%, #f8f9fa 0%, #eaecf0 60%, #dadde2 100%);
+      box-shadow:
+        0 2px 5px rgba(45, 50, 58, 0.34),
+        0 1px 2px rgba(45, 50, 58, 0.22),
+        inset 0 1.5px 2px rgba(255, 255, 255, 0.96),
+        inset 0 -1.5px 2.5px rgba(145, 150, 158, 0.35);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      transition: transform 0.2s cubic-bezier(0.34, 1.38, 0.64, 1);
+      pointer-events: none;
+    }
+
+    /* Thumb slides to RIGHT when done (exposing ✓ on the left!) */
+    .toggle-track.is-done .toggle-thumb {
+      transform: translateX(37px);
+    }
+
+    /* Vertical grip ridge on the slider knob (matches photo!) */
+    .toggle-thumb::after {
+      content: '';
+      width: 4.5px;
+      height: 19px;
+      border-radius: 2.5px;
+      background: linear-gradient(90deg, #f7f8fa 0%, #dfe2e7 55%, #cfd3d9 100%);
+      box-shadow:
+        1px 0 1.5px rgba(110, 115, 124, 0.38),
+        -0.5px 0 1px rgba(255, 255, 255, 0.9),
+        inset 0 1px 1px rgba(255, 255, 255, 0.9);
+    }
+
+    /* Subtle Bottom Slot Lip (where the paper slides in/out on the real device) */
+    .paper-slot-lip {
+      position: relative;
+      z-index: 3;
+      height: 5px;
+      margin: 0 38px 6px;
+      border-radius: 3px;
+      background: linear-gradient(180deg, #b8bdc5 0%, #e4e6ea 100%);
+      box-shadow: inset 0 1.5px 2px rgba(70, 74, 82, 0.35);
+      cursor: pointer;
+      opacity: 0.65;
+      transition: opacity 0.15s ease;
+    }
+
+    .paper-slot-lip:hover {
+      opacity: 1;
+    }
+
+    /* Quick timer bar & progress summary below device */
+    .footer-bar {
+      width: 100%;
+      max-width: 446px;
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      padding: 6px 10px;
+      font-size: 12px;
+      color: #545962;
+    }
+
+    .quick-timers {
+      display: flex;
+      align-items: center;
+      gap: 5px;
+    }
+
+    .preset-chip {
+      border: 1px solid rgba(0, 0, 0, 0.1);
+      background: rgba(255, 255, 255, 0.65);
+      color: #42474f;
+      font-size: 11.5px;
+      font-weight: 500;
+      padding: 4px 8px;
+      border-radius: 8px;
+      cursor: pointer;
+      transition: all 0.12s ease;
+    }
+
+    .preset-chip:hover {
+      background: #ffffff;
+      border-color: rgba(0, 0, 0, 0.22);
+    }
+
+    .progress-pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      font-weight: 600;
+      color: #42474f;
+      background: rgba(255, 255, 255, 0.55);
+      padding: 4px 10px;
+      border-radius: 999px;
+      border: 1px solid rgba(255, 255, 255, 0.7);
+    }
+
+    .hint-text {
+      width: 100%;
+      text-align: center;
+      font-size: 11px;
+      color: #6b7078;
+      margin-top: -4px;
+    }
+
+    /* ============================
+       PAPER CARD DRAWER / MODAL
+       ============================ */
+    .paper-modal-backdrop {
+      position: fixed;
+      inset: 0;
+      background: rgba(30, 33, 38, 0.42);
+      backdrop-filter: blur(4px);
+      -webkit-backdrop-filter: blur(4px);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 16px;
+      z-index: 100;
+      opacity: 0;
+      pointer-events: none;
+      transition: opacity 0.22s ease;
+    }
+
+    .paper-modal-backdrop.open {
+      opacity: 1;
+      pointer-events: auto;
+    }
+
+    .paper-sheet-modal {
+      width: 100%;
+      max-width: 440px;
+      max-height: 88vh;
+      background: #f8f8f6;
+      border-radius: 20px;
+      box-shadow:
+        0 24px 60px rgba(20, 22, 26, 0.32),
+        0 0 0 1px rgba(0, 0, 0, 0.06);
+      display: flex;
+      flex-direction: column;
+      overflow: hidden;
+      transform: translateY(24px) scale(0.97);
+      transition: transform 0.28s cubic-bezier(0.22, 1, 0.36, 1);
+    }
+
+    .paper-modal-backdrop.open .paper-sheet-modal {
+      transform: translateY(0) scale(1);
+    }
+
+    .modal-header {
+      padding: 16px 18px 12px;
+      border-bottom: 1px dashed #d8d6ce;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+    }
+
+    .modal-title {
+      font-size: 15px;
+      font-weight: 600;
+      color: #2f3338;
+      margin: 0;
+    }
+
+    .modal-body {
+      padding: 14px 18px;
+      overflow-y: auto;
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+    }
+
+    .card-list {
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+    }
+
+    .card-item {
+      display: flex;
+      flex-direction: column;
+      gap: 0;
+      padding: 10px 12px;
+      border-radius: 12px;
+      background: #ffffff;
+      border: 1.5px solid #e6e4dc;
+      cursor: pointer;
+      transition: all 0.16s ease;
+    }
+
+    .card-item-main {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      width: 100%;
+    }
+
+    .card-item:hover {
+      border-color: #bfc3ca;
+    }
+
+    .card-item.selected {
+      border-color: #3b4047;
+    }
+
+    .card-color-btn {
+      width: 22px;
+      height: 22px;
+      border-radius: 50%;
+      border: 2px solid rgba(255, 255, 255, 0.92);
+      box-shadow: 0 0 0 1.5px rgba(45, 50, 58, 0.28), 0 1px 3px rgba(0, 0, 0, 0.12);
+      cursor: pointer;
+      padding: 0;
+      flex-shrink: 0;
+      transition: transform 0.14s ease, box-shadow 0.14s ease;
+    }
+
+    .card-color-btn:hover {
+      transform: scale(1.14);
+      box-shadow: 0 0 0 1.5px rgba(45, 50, 58, 0.55), 0 2px 4px rgba(0, 0, 0, 0.16);
+    }
+
+    .card-color-btn.open {
+      transform: scale(1.1);
+      box-shadow: 0 0 0 2px #363a40;
+    }
+
+    .card-color-picker {
+      margin-top: 9px;
+      padding: 8px 10px;
+      border-radius: 10px;
+      background: rgba(255, 255, 255, 0.78);
+      border: 1px solid rgba(0, 0, 0, 0.08);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      cursor: default;
+    }
+
+    .card-color-picker-label {
+      font-size: 11px;
+      font-weight: 600;
+      color: #5c616a;
+      white-space: nowrap;
+    }
+
+    .card-item-info {
+      display: flex;
+      flex-direction: column;
+      gap: 2px;
+      min-width: 0;
+      flex: 1;
+    }
+
+    .card-item-name {
+      font-size: 13.5px;
+      font-weight: 600;
+      color: #2c2f33;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+
+    .card-item-meta {
+      font-size: 11.5px;
+      color: #7c818a;
+    }
+
+    .card-item-actions {
+      display: flex;
+      align-items: center;
+      gap: 4px;
+    }
+
+    .icon-btn {
+      border: none;
+      background: transparent;
+      color: #6b7078;
+      padding: 5px 7px;
+      border-radius: 7px;
+      cursor: pointer;
+      font-size: 12px;
+    }
+
+    .icon-btn:hover {
+      background: rgba(0, 0, 0, 0.06);
+      color: #222;
+    }
+
+    .icon-btn.danger:hover {
+      background: rgba(200, 60, 60, 0.1);
+      color: #b83232;
+    }
+
+    .modal-section-label {
+      font-size: 11.5px;
+      font-weight: 600;
+      color: #767b84;
+      text-transform: uppercase;
+      letter-spacing: 0.4px;
+      margin-top: 4px;
+    }
+
+    .modal-footer {
+      padding: 12px 18px 16px;
+      border-top: 1px dashed #d8d6ce;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .primary-btn {
+      border: none;
+      background: #30343a;
+      color: #ffffff;
+      font-family: var(--font-sans);
+      font-size: 13px;
+      font-weight: 600;
+      padding: 8px 14px;
+      border-radius: 10px;
+      cursor: pointer;
+      transition: background 0.15s ease;
+    }
+
+    .primary-btn:hover {
+      background: #1f2226;
+    }
+
+    .secondary-btn {
+      border: 1px solid #d5d7dc;
+      background: #ffffff;
+      color: #383c42;
+      font-family: var(--font-sans);
+      font-size: 12.5px;
+      font-weight: 500;
+      padding: 7px 12px;
+      border-radius: 10px;
+      cursor: pointer;
+    }
+
+    .secondary-btn:hover {
+      background: #f2f3f5;
+    }
+
+    /* Responsive adjustments for smaller mobile screens */
+    @media (max-width: 440px) {
+      body {
+        padding: 10px 8px 20px;
+      }
+
+      .device {
+        border-radius: 26px;
+      }
+
+      .device-header {
+        grid-template-columns: 106px 1fr 72px;
+        padding: 14px 14px 12px 14px;
+      }
+
+      .lcd-bezel {
+        width: 104px;
+        height: 48px;
+      }
+
+      .dial-well {
+        width: 68px;
+        height: 68px;
+      }
+
+      .jog-dial {
+        width: 60px;
+        height: 60px;
+      }
+
+      .jog-cap {
+        width: 50px;
+        height: 50px;
+      }
+
+      .device-body {
+        padding: 12px 12px 14px 12px;
+        grid-template-columns: 64px 1fr 68px;
+        column-gap: 7px;
+      }
+
+      .task-slot, .toggle-track {
+        height: 38px;
+      }
+
+      .toggle-track {
+        width: 68px;
+        padding: 0 9px;
+      }
+
+      .toggle-thumb {
+        width: 30px;
+        height: 30px;
+      }
+
+      .toggle-track.is-done .toggle-thumb {
+        transform: translateX(30px);
+      }
+
+      .toggle-thumb::after {
+        height: 16px;
+      }
+
+      :root {
+        --active-font-size: 16px;
+      }
+
+      body.font-clean {
+        --active-font-size: 12.5px;
+      }
+    }
+  </style>
+</head>
+<body>
+  <div class="stage">
+    <!-- Collapsible Minimal External Toolbar -->
+    <div id="toolbar" class="toolbar">
+      <button id="toolbarToggleBtn" class="toolbar-summary" type="button" aria-expanded="false" aria-controls="toolbarDrawer">
+        <span class="toolbar-summary-left">
+          <span id="summaryColorDot" class="summary-color-dot" aria-hidden="true"></span>
+          <span id="summaryCardName" class="summary-card-name">오늘의 할 일</span>
+        </span>
+        <span class="toolbar-summary-right">
+          <span id="toolbarToggleLabel">도구 열기</span>
+          <span class="toolbar-chevron" aria-hidden="true">▼</span>
+        </span>
+      </button>
+
+      <div id="toolbarDrawer" class="toolbar-drawer">
+        <div class="toolbar-drawer-inner">
+          <div class="toolbar-content">
+            <div id="toolbarSheetTabs" class="sheet-tabs-row" role="tablist" aria-label="종이 카드 갈아끼우기"></div>
+            <div class="toolbar-row">
+              <div class="toolbar-group">
+                <button id="openPaperBtn" class="tb-btn" title="종이 꺼내기 / 새 색종이 추가">
+                  <span>📄</span><span>종이 관리</span>
+                </button>
+                <button id="resetChecksBtn" class="tb-btn" title="모든 체크를 X로 초기화">
+                  <span>↺</span><span>체크 초기화</span>
+                </button>
+              </div>
+              <div class="toolbar-group">
+                <button id="installAppBtn" class="tb-btn active" style="display: none;" title="안드로이드 홈 화면에 앱 설치">
+                  <span>📲</span><span>앱 설치</span>
+                </button>
+                <button id="fontToggleBtn" class="tb-btn" title="손글씨 / 고딕 전환">Aa</button>
+                <button id="soundToggleBtn" class="tb-btn active" title="효과음 켜기/끄기">🔊</button>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Physical RINRIN Device -->
+    <div class="device-wrapper">
+      <div id="device" class="device">
+        <!-- Top Header: LCD | RINRIN Logo | Jog Shuttle -->
+        <header class="device-header">
+          <!-- Recessed Oval LCD -->
+          <div id="lcdBezel" class="lcd-bezel" role="button" tabindex="0" title="클릭: 시작/일시정지 · 더블클릭: 초기화">
+            <div id="lcdScreen" class="lcd-screen">
+              <svg class="lcd-svg" viewBox="0 0 110 42" aria-label="Timer Display">
+                <!-- Direction indicators (up / down tiny triangle) -->
+                <polygon id="dirUp" class="lcd-dir" points="55,3 58,7.5 52,7.5" />
+                <polygon id="dirDown" class="lcd-dir" points="55,12 58,8.5 52,8.5" />
+
+                <!-- Digit 0 (Min Tens) -->
+                <g id="digit0" transform="translate(5, 5)"></g>
+                <!-- Digit 1 (Min Ones) -->
+                <g id="digit1" transform="translate(28, 5)"></g>
+
+                <!-- Colon -->
+                <circle id="colonTop" class="lcd-colon" cx="55" cy="17" r="2.1" />
+                <circle id="colonBot" class="lcd-colon" cx="55" cy="27" r="2.1" />
+
+                <!-- Digit 2 (Sec Tens) -->
+                <g id="digit2" transform="translate(61, 5)"></g>
+                <!-- Digit 3 (Sec Ones) -->
+                <g id="digit3" transform="translate(84, 5)"></g>
+
+                <!-- M and S unit markers -->
+                <text class="lcd-label" x="45.5" y="39.5">M</text>
+                <text class="lcd-label" x="101.5" y="39.5">S</text>
+              </svg>
+            </div>
+          </div>
+
+          <!-- Center Logo: RINRIN -->
+          <div class="brand-logo" aria-label="RINRIN">
+            <svg viewBox="0 0 136 42" fill="none" xmlns="http://www.w3.org/2000/svg">
+              <text
+                x="68" y="30"
+                text-anchor="middle"
+                fill="#4a4e54"
+                font-family="'Gaegu', 'Comic Sans MS', 'Trebuchet MS', sans-serif"
+                font-weight="700"
+                font-size="30"
+                letter-spacing="1.8"
+              >RINRIN</text>
+            </svg>
+          </div>
+
+          <!-- Right: Tactile Rotary Jog Shuttle -->
+          <div class="dial-well">
+            <div
+              id="jogDial"
+              class="jog-dial"
+              role="slider"
+              tabindex="0"
+              aria-label="타이머 조그셔틀 (돌려서 시간 조절, 클릭해서 시작/일시정지, 길게 눌러 초기화)"
+              aria-valuemin="0"
+              aria-valuemax="5999"
+              aria-valuenow="0"
+              title="드래그/휠: 시간 조절 (Shift: 10초) · 클릭: 시작/일시정지 · 더블클릭/길게누름: 리셋"
+            >
+              <div class="jog-cap">
+                <div class="jog-indicator"></div>
+              </div>
+            </div>
+            <span id="dialStatus" class="dial-tooltip">돌리기 · 누르기</span>
+          </div>
+        </header>
+
+        <!-- Checklist Body: 2 Categories | 10 Tasks | 10 ✓/✕ Toggles -->
+        <main class="device-body">
+          <!-- Left: 2 Category Windows -->
+          <section class="categories-col" aria-label="분류">
+            <div class="category-slot" data-cat-target="cat0">
+              <div class="category-paper">
+                <div
+                  id="cat0"
+                  class="category-input paper-content"
+                  contenteditable="true"
+                  role="textbox"
+                  aria-label="분류 1"
+                  data-placeholder="분류 1"
+                  spellcheck="false"
+                ></div>
+              </div>
+            </div>
+            <div class="category-slot" data-cat-target="cat1">
+              <div class="category-paper">
+                <div
+                  id="cat1"
+                  class="category-input paper-content"
+                  contenteditable="true"
+                  role="textbox"
+                  aria-label="분류 2"
+                  data-placeholder="분류 2"
+                  spellcheck="false"
+                ></div>
+              </div>
+            </div>
+          </section>
+
+          <!-- Middle: 10 Task Slots -->
+          <section id="tasksCol" class="tasks-col" aria-label="할 일 목록"></section>
+
+          <!-- Right: 10 Physical Slide Toggles -->
+          <section id="togglesCol" class="toggles-col" aria-label="완료 여부 체크"></section>
+        </main>
+
+        <!-- Bottom Paper Insert Lip -->
+        <div id="paperLip" class="paper-slot-lip" title="종이 카드 꺼내기 / 교체"></div>
+      </div>
+    </div>
+
+    <!-- Subtle Footer: Quick Presets & Completion Counter -->
+    <div class="footer-bar">
+      <div class="quick-timers" aria-label="타이머 빠른 설정">
+        <button class="preset-chip" data-min="5">5분</button>
+        <button class="preset-chip" data-min="15">15분</button>
+        <button class="preset-chip" data-min="25">25분</button>
+        <button class="preset-chip" data-min="50">50분</button>
+        <button class="preset-chip" data-min="0">00:00</button>
+      </div>
+      <div id="progressPill" class="progress-pill">✓ 0 / 10</div>
+    </div>
+    <div class="hint-text">
+      조그셔틀: 드래그·휠로 시간 조절(Shift 10초) · 클릭 시작/정지 · 더블클릭 리셋 · Space 시작/정지
+    </div>
+  </div>
+
+  <!-- Paper Card Manager Modal ("종이 넣다 뺐다") -->
+  <div id="paperModalBackdrop" class="paper-modal-backdrop" role="dialog" aria-modal="true" aria-labelledby="paperModalTitle">
+    <div class="paper-sheet-modal">
+      <div class="modal-header">
+        <h2 id="paperModalTitle" class="modal-title">📄 종이 카드 관리</h2>
+        <button id="closePaperBtn" class="icon-btn" title="닫기">✕</button>
+      </div>
+      <div class="modal-body">
+        <div class="modal-section-label">보관 중인 종이 카드 (누르면 갈아끼움)</div>
+        <div id="cardList" class="card-list"></div>
+
+        <div class="modal-section-label">새 색종이 꺼내기</div>
+        <div id="newSheetBox" class="new-sheet-box">
+          <div id="newSheetSwatches" class="paper-swatches" role="radiogroup" aria-label="새 종이 색상 선택"></div>
+          <div class="new-sheet-input-row">
+            <input
+              id="newSheetNameInput"
+              class="new-sheet-input"
+              type="text"
+              placeholder="새 종이 이름 (예: 주말 루틴)"
+              maxlength="24"
+            />
+            <button id="newBlankCardBtn" class="primary-btn" type="button">+ 추가</button>
+          </div>
+        </div>
+
+        <div style="display: flex; gap: 8px; flex-wrap: wrap;">
+          <button id="clearCurrentCardBtn" class="secondary-btn" type="button">현재 종이 내용 비우기</button>
+        </div>
+      </div>
+      <div class="modal-footer">
+        <span style="font-size: 11.5px; color: #7b8088;">종이를 선택하면 보드에 끼워집니다</span>
+        <button id="insertPaperDoneBtn" class="primary-btn">종이 끼우기</button>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    (() => {
+      'use strict';
+
+      /* =====================================================
+         1. 7-SEGMENT LCD RENDERER
+         ===================================================== */
+      // Standard 7-segment geometry (a, b, c, d, e, f, g) inside 20x32 box
+      const SEG_PATHS = {
+        a: 'M 3.2 1.2 L 15.8 1.2 L 13.7 3.8 L 5.3 3.8 Z',
+        b: 'M 16.5 2.0 L 17.5 3.1 L 16.3 14.5 L 14.4 15.6 L 13.4 14.2 L 14.4 4.3 Z',
+        c: 'M 14.4 16.6 L 16.2 17.8 L 15.0 29.1 L 13.8 30.2 L 12.1 28.0 L 13.1 18.0 Z',
+        d: 'M 1.9 28.4 L 11.5 28.4 L 13.1 30.8 L 0.5 30.8 Z',
+        e: 'M 1.6 17.8 L 3.6 16.6 L 4.5 18.0 L 3.5 27.8 L 1.1 29.8 L 0.4 28.9 Z',
+        f: 'M 3.2 2.2 L 5.1 4.4 L 4.1 14.2 L 2.2 15.5 L 1.2 14.4 L 2.4 3.2 Z',
+        g: 'M 3.3 15.9 L 5.0 14.6 L 13.2 14.6 L 14.6 15.9 L 13.0 17.3 L 4.8 17.3 Z',
+      };
+
+      const DIGIT_MAP = {
+        '0': ['a', 'b', 'c', 'd', 'e', 'f'],
+        '1': ['b', 'c'],
+        '2': ['a', 'b', 'g', 'e', 'd'],
+        '3': ['a', 'b', 'g', 'c', 'd'],
+        '4': ['f', 'g', 'b', 'c'],
+        '5': ['a', 'f', 'g', 'c', 'd'],
+        '6': ['a', 'f', 'e', 'd', 'c', 'g'],
+        '7': ['a', 'b', 'c'],
+        '8': ['a', 'b', 'c', 'd', 'e', 'f', 'g'],
+        '9': ['a', 'b', 'c', 'd', 'f', 'g'],
+      };
+
+      const digitEls = [];
+
+      function initLcdDigits() {
+        const svgNS = 'http://www.w3.org/2000/svg';
+        for (let i = 0; i < 4; i++) {
+          const g = document.getElementById(`digit${i}`);
+          const segMap = {};
+          Object.entries(SEG_PATHS).forEach(([key, d]) => {
+            const path = document.createElementNS(svgNS, 'path');
+            path.setAttribute('d', d);
+            path.setAttribute('class', 'seg');
+            g.appendChild(path);
+            segMap[key] = path;
+          });
+          digitEls.push(segMap);
+        }
+      }
+
+      function renderDigit(index, char) {
+        const active = DIGIT_MAP[char] || [];
+        const segMap = digitEls[index];
+        for (const [k, el] of Object.entries(segMap)) {
+          el.classList.toggle('on', active.includes(k));
+        }
+      }
+
+      /* =====================================================
+         2. TACTILE WEB AUDIO SOUND SYNTHESIZER
+         ===================================================== */
+      let audioCtx = null;
+      let soundEnabled = true;
+
+      function getAudioCtx() {
+        if (!soundEnabled) return null;
+        if (!audioCtx) {
+          const Ctx = window.AudioContext || window.webkitAudioContext;
+          if (Ctx) audioCtx = new Ctx();
+        }
+        if (audioCtx && audioCtx.state === 'suspended') {
+          audioCtx.resume().catch(() => {});
+        }
+        return audioCtx;
+      }
+
+      // Subtle Android haptic vibration feedback
+      function haptic(pattern) {
+        try {
+          if (navigator.vibrate) navigator.vibrate(pattern);
+        } catch {
+          // Ignore unsupported environments
+        }
+      }
+
+      // Soft mechanical detent tick for jog shuttle rotation
+      function playDialTick(up = true) {
+        haptic(8);
+        const ctx = getAudioCtx();
+        if (!ctx) return;
+        const now = ctx.currentTime;
+        const osc = ctx.createOscillator();
+        const gain = ctx.createGain();
+        osc.type = 'triangle';
+        osc.frequency.setValueAtTime(up ? 1350 : 1080, now);
+        osc.frequency.exponentialRampToValueAtTime(320, now + 0.018);
+        gain.gain.setValueAtTime(0.08, now);
+        gain.gain.exponentialRampToValueAtTime(0.001, now + 0.02);
+        osc.connect(gain);
+        gain.connect(ctx.destination);
+        osc.start(now);
+        osc.stop(now + 0.022);
+      }
+
+      // Crisp push-button click for jog shuttle press
+      function playKnobPress(isReset = false) {
+        haptic(isReset ? [18, 35, 18] : 16);
+        const ctx = getAudioCtx();
+        if (!ctx) return;
+        const now = ctx.currentTime;
+        const osc = ctx.createOscillator();
+        const gain = ctx.createGain();
+        osc.type = 'sine';
+        osc.frequency.setValueAtTime(isReset ? 520 : 880, now);
+        osc.frequency.exponentialRampToValueAtTime(isReset ? 280 : 420, now + 0.045);
+        gain.gain.setValueAtTime(0.12, now);
+        gain.gain.exponentialRampToValueAtTime(0.001, now + 0.05);
+        osc.connect(gain);
+        gain.connect(ctx.destination);
+        osc.start(now);
+        osc.stop(now + 0.055);
+      }
+
+      // Plastic slide-switch clack for ✓/✕ toggles
+      function playToggleClack(isDone) {
+        haptic(isDone ? 14 : 10);
+        const ctx = getAudioCtx();
+        if (!ctx) return;
+        const now = ctx.currentTime;
+
+        // Short filtered noise burst + resonant thud
+        const osc = ctx.createOscillator();
+        const gain = ctx.createGain();
+        osc.type = 'triangle';
+        osc.frequency.setValueAtTime(isDone ? 760 : 580, now);
+        osc.frequency.exponentialRampToValueAtTime(190, now + 0.028);
+
+        gain.gain.setValueAtTime(0.11, now);
+        gain.gain.exponentialRampToValueAtTime(0.001, now + 0.032);
+
+        osc.connect(gain);
+        gain.connect(ctx.destination);
+        osc.start(now);
+        osc.stop(now + 0.035);
+      }
+
+      // Gentle paper slide sound
+      function playPaperSlide() {
+        const ctx = getAudioCtx();
+        if (!ctx) return;
+        const now = ctx.currentTime;
+        const bufferSize = Math.floor(ctx.sampleRate * 0.16);
+        const buffer = ctx.createBuffer(1, bufferSize, ctx.sampleRate);
+        const data = buffer.getChannelData(0);
+        for (let i = 0; i < bufferSize; i++) {
+          data[i] = (Math.random() * 2 - 1) * Math.sin((i / bufferSize) * Math.PI);
+        }
+        const noise = ctx.createBufferSource();
+        noise.buffer = buffer;
+
+        const filter = ctx.createBiquadFilter();
+        filter.type = 'bandpass';
+        filter.frequency.setValueAtTime(1800, now);
+        filter.Q.value = 1.2;
+
+        const gain = ctx.createGain();
+        gain.gain.setValueAtTime(0.08, now);
+        gain.gain.exponentialRampToValueAtTime(0.001, now + 0.16);
+
+        noise.connect(filter);
+        filter.connect(gain);
+        gain.connect(ctx.destination);
+        noise.start(now);
+      }
+
+      // Classic digital timer alarm beep-beep-beep-beep
+      let alarmInterval = null;
+      function playAlarmBurst() {
+        const ctx = getAudioCtx();
+        if (!ctx) return;
+        const now = ctx.currentTime;
+        for (let i = 0; i < 4; i++) {
+          const start = now + i * 0.14;
+          const osc = ctx.createOscillator();
+          const gain = ctx.createGain();
+          osc.type = 'square';
+          osc.frequency.setValueAtTime(2400, start);
+          gain.gain.setValueAtTime(0.055, start);
+          gain.gain.setValueAtTime(0.055, start + 0.07);
+          gain.gain.exponentialRampToValueAtTime(0.001, start + 0.09);
+          osc.connect(gain);
+          gain.connect(ctx.destination);
+          osc.start(start);
+          osc.stop(start + 0.095);
+        }
+      }
+
+      /* =====================================================
+         3. STATE & STORAGE (PAPER CARDS + PREFERENCES)
+         ===================================================== */
+      const STORAGE_KEY = 'rinrin_task_timer_v3';
+      const LEGACY_KEYS = ['rinrin_task_timer_v2', 'rinrin_task_timer_v1', 'haish_task_timer_v1'];
+
+      const PAPER_COLORS = [
+        { id: 'mint', name: '초록색', swatch: '#d3eedd', top: '#d9efe2', mid: '#edf9f2', bot: '#cfead9' },
+        { id: 'ivory', name: '하얀색', swatch: '#fbfbf9', top: '#f8f8f6', mid: '#ffffff', bot: '#f3f3f0' },
+        { id: 'pink', name: '분홍색', swatch: '#f9d8e3', top: '#f8e0e8', mid: '#fdeff4', bot: '#f4d6e0' },
+        { id: 'yellow', name: '노란색', swatch: '#fbf0c2', top: '#f8efc7', mid: '#fef9e4', bot: '#f4e8ba' },
+        { id: 'sky', name: '하늘색', swatch: '#d6e9fb', top: '#dcebfa', mid: '#eef6fe', bot: '#d2e4f6' },
+        { id: 'lavender', name: '보라색', swatch: '#e5dbf9', top: '#e7dff8', mid: '#f5f0fe', bot: '#dfd5f4' },
+        { id: 'peach', name: '살구색', swatch: '#fce1c9', top: '#fae4d1', mid: '#fff3e8', bot: '#f6dbc4' },
+      ];
+
+      function getPaperColorObj(colorId) {
+        return PAPER_COLORS.find((c) => c.id === colorId) || PAPER_COLORS[0];
+      }
+
+      const DEFAULT_TIMER_SECONDS = 15 * 60; // 15:00
+
+      function createDefaultState() {
+        return {
+          activeCardId: 'card-daily',
+          soundEnabled: true,
+          fontMode: 'hand', // 'hand' | 'clean'
+          timerSeconds: DEFAULT_TIMER_SECONDS,
+          timerLastSetSeconds: DEFAULT_TIMER_SECONDS,
+          timerMode: 'down', // 'down' | 'up'
+          cards: [
+            {
+              id: 'card-daily',
+              name: '오늘의 할 일',
+              paperColor: 'mint',
+              categories: ['학습 · 독서', '생활 루틴'],
+              tasks: [
+                { text: '아침 물 한 잔 마시기', done: true },
+                { text: '오늘 계획 5분 정리', done: true },
+                { text: '책 20페이지 읽기', done: false },
+                { text: '영어 단어 20개 외우기', done: false },
+                { text: '공부 / 작업 15분 집중', done: false },
+                { text: '영양제 챙겨 먹기', done: true },
+                { text: '스트레칭 · 가벼운 운동', done: false },
+                { text: '책상 · 방 정리하기', done: false },
+                { text: '산책 20분 하기', done: false },
+                { text: '하루 기록 남기기', done: false },
+              ],
+            },
+            {
+              id: 'card-work',
+              name: '집중 업무 루틴',
+              paperColor: 'ivory',
+              categories: ['오전 집중', '오후 마무리'],
+              tasks: [
+                { text: '오늘의 우선순위 3가지 정리', done: false },
+                { text: '이메일 · 메신저 확인', done: false },
+                { text: '핵심 업무 1차 딥워크 (25분)', done: false },
+                { text: '핵심 업무 2차 딥워크 (25분)', done: false },
+                { text: '물 한 잔 & 스트레칭', done: false },
+                { text: '미팅 / 피드백 반영', done: false },
+                { text: '문서 및 기록 업데이트', done: false },
+                { text: '내일 할 일 미리 적기', done: false },
+                { text: '책상 정리하기', done: false },
+                { text: '퇴근 전 체크 완료', done: false },
+              ],
+            },
+          ],
+        };
+      }
+
+      function loadState() {
+        try {
+          let raw = localStorage.getItem(STORAGE_KEY);
+          let isLegacy = false;
+          if (!raw) {
+            for (const key of LEGACY_KEYS) {
+              raw = localStorage.getItem(key);
+              if (raw) {
+                isLegacy = true;
+                break;
+              }
+            }
+          }
+          if (!raw) return createDefaultState();
+          const parsed = JSON.parse(raw);
+          if (!parsed || !Array.isArray(parsed.cards) || parsed.cards.length === 0) {
+            return createDefaultState();
+          }
+          // Migrate old default values gracefully while preserving user edits
+          if (isLegacy) {
+            if (parsed.timerSeconds === 94 * 60 + 15) {
+              parsed.timerSeconds = DEFAULT_TIMER_SECONDS;
+              parsed.timerLastSetSeconds = DEFAULT_TIMER_SECONDS;
+            }
+            parsed.cards.forEach((c, idx) => {
+              if (c.id === 'card-photo' || c.id === 'card-daily') {
+                c.paperColor = 'mint';
+              } else if (c.id === 'card-work') {
+                c.paperColor = 'ivory';
+              } else if (!c.paperColor) {
+                c.paperColor = PAPER_COLORS[idx % PAPER_COLORS.length].id;
+              }
+            });
+          }
+          // Ensure each card has paperColor, 2 categories, and 10 tasks
+          parsed.cards.forEach((c, idx) => {
+            if (!c.paperColor || !PAPER_COLORS.some((p) => p.id === c.paperColor)) {
+              c.paperColor = PAPER_COLORS[idx % PAPER_COLORS.length].id;
+            }
+            if (!Array.isArray(c.categories)) c.categories = ['', ''];
+            while (c.categories.length < 2) c.categories.push('');
+            if (!Array.isArray(c.tasks)) c.tasks = [];
+            while (c.tasks.length < 10) c.tasks.push({ text: '', done: false });
+          });
+          if (!parsed.cards.some((c) => c.id === parsed.activeCardId)) {
+            parsed.activeCardId = parsed.cards[0].id;
+          }
+          return parsed;
+        } catch {
+          return createDefaultState();
+        }
+      }
+
+      const state = loadState();
+      soundEnabled = state.soundEnabled !== false;
+
+      function saveState() {
+        try {
+          localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
+        } catch {
+          // Ignore storage quota issues
+        }
+      }
+
+      function getActiveCard() {
+        return state.cards.find((c) => c.id === state.activeCardId) || state.cards[0];
+      }
+
+      /* =====================================================
+         4. CHECKLIST UI RENDERING & INTERACTIONS
+         ===================================================== */
+      const tasksCol = document.getElementById('tasksCol');
+      const togglesCol = document.getElementById('togglesCol');
+      const cat0El = document.getElementById('cat0');
+      const cat1El = document.getElementById('cat1');
+      const toolbarSheetTabsEl = document.getElementById('toolbarSheetTabs');
+      const summaryCardNameEl = document.getElementById('summaryCardName');
+      const summaryColorDotEl = document.getElementById('summaryColorDot');
+      const newSheetBoxEl = document.getElementById('newSheetBox');
+      const newSheetSwatchesEl = document.getElementById('newSheetSwatches');
+      const newSheetNameInputEl = document.getElementById('newSheetNameInput');
+      const progressPillEl = document.getElementById('progressPill');
+      const deviceEl = document.getElementById('device');
+
+      let selectedNewSheetColor = 'yellow';
+
+      const taskInputEls = [];
+      const toggleTrackEls = [];
+
+      function buildChecklistRows() {
+        tasksCol.innerHTML = '';
+        togglesCol.innerHTML = '';
+        taskInputEls.length = 0;
+        toggleTrackEls.length = 0;
+
+        for (let i = 0; i < 10; i++) {
+          // Task Window
+          const slot = document.createElement('div');
+          slot.className = 'task-slot';
+
+          const paper = document.createElement('div');
+          paper.className = 'task-paper';
+
+          const input = document.createElement('input');
+          input.type = 'text';
+          input.className = 'task-input paper-content';
+          input.placeholder = `할 일 ${i + 1}`;
+          input.maxLength = 40;
+          input.spellcheck = false;
+          input.dataset.index = String(i);
+
+          input.addEventListener('input', () => {
+            const card = getActiveCard();
+            card.tasks[i].text = input.value;
+            saveState();
+          });
+
+          input.addEventListener('keydown', (e) => {
+            if (e.key === 'Enter') {
+              e.preventDefault();
+              if (i < 9) taskInputEls[i + 1].focus();
+              else input.blur();
+            }
+          });
+
+          paper.appendChild(input);
+          slot.appendChild(paper);
+          tasksCol.appendChild(slot);
+          taskInputEls.push(input);
+
+          // Toggle Slider Track (✓ on Left, ✕ on Right)
+          const track = document.createElement('div');
+          track.className = 'toggle-track';
+          track.setAttribute('role', 'switch');
+          track.setAttribute('tabindex', '0');
+          track.setAttribute('aria-label', `할 일 ${i + 1} 완료 여부`);
+
+          track.innerHTML = `
+            <span class="track-icon check-icon" aria-hidden="true">
+              <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3.2" stroke-linecap="round" stroke-linejoin="round">
+                <polyline points="4 12.5 9.5 18 20 6.5"></polyline>
+              </svg>
+            </span>
+            <span class="track-icon cross-icon" aria-hidden="true">
+              <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3.2" stroke-linecap="round">
+                <line x1="5" y1="5" x2="19" y2="19"></line>
+                <line x1="19" y1="5" x2="5" y2="19"></line>
+              </svg>
+            </span>
+            <span class="toggle-thumb"></span>
+          `;
+
+          attachToggleInteraction(track, i);
+          togglesCol.appendChild(track);
+          toggleTrackEls.push(track);
+        }
+      }
+
+      function attachToggleInteraction(track, idx) {
+        let startX = null;
+        let moved = false;
+
+        track.addEventListener('pointerdown', (e) => {
+          startX = e.clientX;
+          moved = false;
+          track.setPointerCapture(e.pointerId);
+        });
+
+        track.addEventListener('pointermove', (e) => {
+          if (startX === null) return;
+          const dx = e.clientX - startX;
+          if (Math.abs(dx) > 10) {
+            moved = true;
+            const wantDone = dx > 0;
+            const card = getActiveCard();
+            if (card.tasks[idx].done !== wantDone) {
+              setTaskDone(idx, wantDone);
+            }
+          }
+        });
+
+        const endPointer = (e) => {
+          if (startX === null) return;
+          if (!moved) {
+            const card = getActiveCard();
+            setTaskDone(idx, !card.tasks[idx].done);
+          }
+          startX = null;
+          moved = false;
+          if (track.hasPointerCapture(e.pointerId)) {
+            track.releasePointerCapture(e.pointerId);
+          }
+        };
+
+        track.addEventListener('pointerup', endPointer);
+        track.addEventListener('pointercancel', () => {
+          startX = null;
+          moved = false;
+        });
+
+        track.addEventListener('keydown', (e) => {
+          if (e.key === ' ' || e.key === 'Enter') {
+            e.preventDefault();
+            const card = getActiveCard();
+            setTaskDone(idx, !card.tasks[idx].done);
+          } else if (e.key === 'ArrowRight') {
+            e.preventDefault();
+            setTaskDone(idx, true);
+          } else if (e.key === 'ArrowLeft') {
+            e.preventDefault();
+            setTaskDone(idx, false);
+          }
+        });
+      }
+
+      function setTaskDone(idx, done, silent = false) {
+        const card = getActiveCard();
+        if (card.tasks[idx].done === done && !silent) {
+          // Even if same, ensure DOM matches
+        }
+        card.tasks[idx].done = done;
+        const track = toggleTrackEls[idx];
+        track.classList.toggle('is-done', done);
+        track.setAttribute('aria-checked', String(done));
+        if (!silent) playToggleClack(done);
+        updateProgressPill();
+        saveState();
+      }
+
+      function updateProgressPill() {
+        const card = getActiveCard();
+        const nonEmpty = card.tasks.filter((t) => t.text.trim().length > 0);
+        const total = nonEmpty.length > 0 ? nonEmpty.length : 10;
+        const doneCount =
+          nonEmpty.length > 0
+            ? nonEmpty.filter((t) => t.done).length
+            : card.tasks.filter((t) => t.done).length;
+        progressPillEl.textContent = `✓ ${doneCount} / ${total}`;
+      }
+
+      function applyPaperColor(colorId) {
+        const col = getPaperColorObj(colorId);
+        const root = document.documentElement.style;
+        root.setProperty('--paper-top', col.top);
+        root.setProperty('--paper-mid', col.mid);
+        root.setProperty('--paper-bot', col.bot);
+        if (summaryColorDotEl) {
+          summaryColorDotEl.style.background = col.swatch;
+        }
+      }
+
+      function renderNewSheetSwatches() {
+        if (!newSheetSwatchesEl) return;
+        newSheetSwatchesEl.innerHTML = '';
+        const chosenCol = getPaperColorObj(selectedNewSheetColor);
+        if (newSheetBoxEl) {
+          newSheetBoxEl.style.background = chosenCol.mid;
+        }
+        PAPER_COLORS.forEach((col) => {
+          const btn = document.createElement('button');
+          btn.type = 'button';
+          btn.className = 'swatch-btn' + (col.id === selectedNewSheetColor ? ' active' : '');
+          btn.title = `${col.name} 종이`;
+          btn.setAttribute('role', 'radio');
+          btn.setAttribute('aria-label', `${col.name} 종이`);
+          btn.setAttribute('aria-checked', String(col.id === selectedNewSheetColor));
+          btn.style.background = col.swatch;
+          btn.addEventListener('click', () => {
+            selectedNewSheetColor = col.id;
+            playDialTick(true);
+            renderNewSheetSwatches();
+          });
+          newSheetSwatchesEl.appendChild(btn);
+        });
+      }
+
+      function renderToolbarSheetTabs() {
+        if (!toolbarSheetTabsEl) return;
+        toolbarSheetTabsEl.innerHTML = '';
+        state.cards.forEach((card) => {
+          const col = getPaperColorObj(card.paperColor);
+          const isActive = card.id === state.activeCardId;
+          const btn = document.createElement('button');
+          btn.type = 'button';
+          btn.className = 'sheet-tab' + (isActive ? ' active' : '');
+          btn.setAttribute('role', 'tab');
+          btn.setAttribute('aria-selected', String(isActive));
+          btn.style.background = `linear-gradient(180deg, ${col.mid} 0%, ${col.swatch} 100%)`;
+          btn.title = `${card.name} (${col.name} 종이) 끼우기`;
+          btn.innerHTML = `
+            ${isActive ? '<span class="sheet-tab-check">✓</span>' : ''}
+            <span class="sheet-tab-label"></span>
+          `;
+          btn.querySelector('.sheet-tab-label').textContent = card.name;
+          btn.addEventListener('click', () => {
+            switchCardWithSlide(card.id);
+          });
+          toolbarSheetTabsEl.appendChild(btn);
+        });
+      }
+
+      function renderActiveCard() {
+        const card = getActiveCard();
+        cat0El.textContent = card.categories[0] || '';
+        cat1El.textContent = card.categories[1] || '';
+
+        for (let i = 0; i < 10; i++) {
+          const t = card.tasks[i] || { text: '', done: false };
+          taskInputEls[i].value = t.text;
+          toggleTrackEls[i].classList.toggle('is-done', !!t.done);
+          toggleTrackEls[i].setAttribute('aria-checked', String(!!t.done));
+        }
+
+        if (summaryCardNameEl) {
+          summaryCardNameEl.textContent = card.name;
+        }
+        applyPaperColor(card.paperColor || 'pink');
+        renderToolbarSheetTabs();
+        updateProgressPill();
+      }
+
+      [cat0El, cat1El].forEach((el, idx) => {
+        const slot = el.closest('.category-slot');
+        if (slot) {
+          slot.addEventListener('click', (e) => {
+            if (e.target !== el) el.focus();
+          });
+        }
+        el.addEventListener('input', () => {
+          const text = el.textContent.replace(/\r/g, '').slice(0, 24);
+          getActiveCard().categories[idx] = text;
+          saveState();
+        });
+        el.addEventListener('paste', (e) => {
+          e.preventDefault();
+          const plain = (e.clipboardData || window.clipboardData).getData('text/plain').slice(0, 24);
+          document.execCommand('insertText', false, plain);
+        });
+      });
+
+      function switchCardWithSlide(newId) {
+        if (newId === state.activeCardId) return;
+        playPaperSlide();
+        deviceEl.classList.add('paper-out');
+        setTimeout(() => {
+          state.activeCardId = newId;
+          saveState();
+          renderActiveCard();
+          requestAnimationFrame(() => {
+            deviceEl.classList.remove('paper-out');
+          });
+        }, 230);
+      }
+
+      /* =====================================================
+         5. TIMER & ROTARY JOG SHUTTLE CONTROLLER
+         ===================================================== */
+      const MAX_SECONDS = 99 * 60 + 59; // 99:59
+      let timerSeconds = Math.max(0, Math.min(MAX_SECONDS, state.timerSeconds || 0));
+      let lastSetSeconds = state.timerLastSetSeconds || 0;
+      let timerMode = state.timerMode || 'down'; // 'down' | 'up'
+      let isRunning = false;
+      let isAlarming = false;
+      let timerTickHandle = null;
+      let colonBlinkHandle = null;
+      let colonVisible = true;
+      let dialVisualAngle = 0;
+
+      const lcdScreenEl = document.getElementById('lcdScreen');
+      const lcdBezelEl = document.getElementById('lcdBezel');
+      const colonTopEl = document.getElementById('colonTop');
+      const colonBotEl = document.getElementById('colonBot');
+      const dirUpEl = document.getElementById('dirUp');
+      const dirDownEl = document.getElementById('dirDown');
+      const jogDialEl = document.getElementById('jogDial');
+      const dialStatusEl = document.getElementById('dialStatus');
+
+      function renderTimerDisplay() {
+        const mins = Math.floor(timerSeconds / 60);
+        const secs = timerSeconds % 60;
+        const mStr = String(mins).padStart(2, '0');
+        const sStr = String(secs).padStart(2, '0');
+
+        renderDigit(0, mStr[0]);
+        renderDigit(1, mStr[1]);
+        renderDigit(2, sStr[0]);
+        renderDigit(3, sStr[1]);
+
+        const dimColon = isRunning && !colonVisible;
+        colonTopEl.classList.toggle('dim', dimColon);
+        colonBotEl.classList.toggle('dim', dimColon);
+
+        dirUpEl.classList.toggle('on', timerMode === 'up' && (isRunning || timerSeconds > 0));
+        dirDownEl.classList.toggle('on', timerMode === 'down' && timerSeconds > 0);
+
+        jogDialEl.setAttribute('aria-valuenow', String(timerSeconds));
+
+        if (isAlarming) {
+          dialStatusEl.textContent = '알람! 눌러서 끄기';
+        } else if (isRunning) {
+          dialStatusEl.textContent = timerMode === 'down' ? '진행 중 · 정지' : '스톱워치 · 정지';
+        } else {
+          dialStatusEl.textContent = '돌리기 · 누르기';
+        }
+
+        // Update page title when running
+        if (isRunning) {
+          document.title = `${mStr}:${sStr} · RINRIN Timer`;
+        } else if (isAlarming) {
+          document.title = `⏰ 완료! · RINRIN Timer`;
+        } else {
+          document.title = 'RINRIN Task Timer';
+        }
+      }
+
+      function persistTimer() {
+        state.timerSeconds = timerSeconds;
+        state.timerLastSetSeconds = lastSetSeconds;
+        state.timerMode = timerMode;
+        saveState();
+      }
+
+      function stopAlarm() {
+        if (!isAlarming) return false;
+        isAlarming = false;
+        lcdScreenEl.classList.remove('alarm-flash');
+        if (alarmInterval) {
+          clearInterval(alarmInterval);
+          alarmInterval = null;
+        }
+        renderTimerDisplay();
+        return true;
+      }
+
+      // Keep mobile screen awake while timer is running (Screen Wake Lock API)
+      let wakeLockSentinel = null;
+      async function requestWakeLock() {
+        try {
+          if ('wakeLock' in navigator && document.visibilityState === 'visible') {
+            wakeLockSentinel = await navigator.wakeLock.request('screen');
+            wakeLockSentinel.addEventListener('release', () => {
+              wakeLockSentinel = null;
+            });
+          }
+        } catch {
+          // Ignore if browser blocks or doesn't support Wake Lock
+        }
+      }
+
+      function releaseWakeLock() {
+        try {
+          if (wakeLockSentinel) {
+            wakeLockSentinel.release();
+            wakeLockSentinel = null;
+          }
+        } catch {
+          wakeLockSentinel = null;
+        }
+      }
+
+      let timerStartWallMs = 0;
+      let timerBaseSeconds = 0;
+
+      function syncRunningTimerFromWallClock() {
+        if (!isRunning) return;
+        const elapsedSec = Math.floor((Date.now() - timerStartWallMs) / 1000);
+        if (timerMode === 'down') {
+          const next = Math.max(0, timerBaseSeconds - elapsedSec);
+          if (next !== timerSeconds) {
+            timerSeconds = next;
+            persistTimer();
+            renderTimerDisplay();
+          }
+          if (timerSeconds === 0) {
+            triggerAlarm();
+          }
+        } else {
+          const next = Math.min(MAX_SECONDS, timerBaseSeconds + elapsedSec);
+          if (next !== timerSeconds) {
+            timerSeconds = next;
+            persistTimer();
+            renderTimerDisplay();
+          }
+          if (timerSeconds >= MAX_SECONDS) {
+            pauseTimer(true);
+          }
+        }
+      }
+
+      document.addEventListener('visibilitychange', () => {
+        if (document.visibilityState === 'visible' && isRunning) {
+          syncRunningTimerFromWallClock();
+          requestWakeLock();
+        }
+      });
+
+      function triggerAlarm() {
+        pauseTimer(true);
+        isAlarming = true;
+        lcdScreenEl.classList.add('alarm-flash');
+        renderTimerDisplay();
+        haptic([180, 90, 180, 90, 260]);
+        playAlarmBurst();
+        alarmInterval = setInterval(() => {
+          if (isAlarming) {
+            haptic([150, 80, 150]);
+            playAlarmBurst();
+          }
+        }, 1250);
+      }
+
+      function startTimer() {
+        stopAlarm();
+        if (isRunning) return;
+
+        // If starting from 00:00, switch to count-up (stopwatch) mode just like real rotary timers!
+        if (timerSeconds === 0) {
+          timerMode = 'up';
+        } else {
+          timerMode = 'down';
+          if (lastSetSeconds === 0) lastSetSeconds = timerSeconds;
+        }
+
+        isRunning = true;
+        colonVisible = true;
+        timerStartWallMs = Date.now();
+        timerBaseSeconds = timerSeconds;
+        playKnobPress(false);
+        requestWakeLock();
+
+        timerTickHandle = setInterval(() => {
+          syncRunningTimerFromWallClock();
+        }, 250);
+
+        colonBlinkHandle = setInterval(() => {
+          colonVisible = !colonVisible;
+          renderTimerDisplay();
+        }, 500);
+
+        renderTimerDisplay();
+      }
+
+      function pauseTimer(silent = false) {
+        if (!isRunning) return;
+        syncRunningTimerFromWallClock();
+        isRunning = false;
+        releaseWakeLock();
+        if (timerTickHandle) {
+          clearInterval(timerTickHandle);
+          timerTickHandle = null;
+        }
+        if (colonBlinkHandle) {
+          clearInterval(colonBlinkHandle);
+          colonBlinkHandle = null;
+        }
+        colonVisible = true;
+        if (!silent) playKnobPress(false);
+        persistTimer();
+        renderTimerDisplay();
+      }
+
+      function toggleTimer() {
+        if (stopAlarm()) return;
+        if (isRunning) pauseTimer();
+        else startTimer();
+      }
+
+      function resetTimer() {
+        stopAlarm();
+        pauseTimer(true);
+        // Smart reset: if currently stopped and different from lastSetSeconds (and >0), first clear to 00:00
+        timerSeconds = 0;
+        timerMode = 'down';
+        playKnobPress(true);
+        persistTimer();
+        renderTimerDisplay();
+      }
+
+      function adjustTimerBy(deltaSeconds, visualDegDelta = null) {
+        stopAlarm();
+        if (isRunning) pauseTimer(true);
+
+        const prev = timerSeconds;
+        timerSeconds = Math.max(0, Math.min(MAX_SECONDS, timerSeconds + deltaSeconds));
+        timerMode = 'down';
+        if (timerSeconds > 0) lastSetSeconds = timerSeconds;
+
+        if (visualDegDelta !== null) {
+          dialVisualAngle += visualDegDelta;
+        } else {
+          dialVisualAngle += deltaSeconds >= 0 ? 15 : -15;
+        }
+        jogDialEl.style.setProperty('--dial-angle', `${dialVisualAngle}deg`);
+
+        if (timerSeconds !== prev) {
+          playDialTick(deltaSeconds > 0);
+        }
+        persistTimer();
+        renderTimerDisplay();
+      }
+
+      function setTimerMinutes(mins) {
+        stopAlarm();
+        pauseTimer(true);
+        timerSeconds = Math.max(0, Math.min(MAX_SECONDS, mins * 60));
+        timerMode = 'down';
+        lastSetSeconds = timerSeconds;
+        dialVisualAngle += 24;
+        jogDialEl.style.setProperty('--dial-angle', `${dialVisualAngle}deg`);
+        playDialTick(mins > 0);
+        persistTimer();
+        renderTimerDisplay();
+      }
+
+      /* --- Jog Shuttle Pointer / Wheel / Long-Press Interaction --- */
+      let dialDragging = false;
+      let dialDidRotate = false;
+      let dialLastAngle = 0;
+      let dialLastX = 0;
+      let dialLastY = 0;
+      let dialAccumDeg = 0;
+      let dialPressTimer = null;
+      let dialLongPressed = false;
+      let lastTapTime = 0;
+
+      function getPointerPolar(e) {
+        const rect = jogDialEl.getBoundingClientRect();
+        const cx = rect.left + rect.width / 2;
+        const cy = rect.top + rect.height / 2;
+        const dx = e.clientX - cx;
+        const dy = e.clientY - cy;
+        return {
+          angle: Math.atan2(dy, dx) * (180 / Math.PI),
+          radius: Math.hypot(dx, dy),
+        };
+      }
+
+      jogDialEl.addEventListener('pointerdown', (e) => {
+        e.preventDefault();
+        dialDragging = true;
+        dialDidRotate = false;
+        dialLongPressed = false;
+        dialAccumDeg = 0;
+        const polar = getPointerPolar(e);
+        dialLastAngle = polar.angle;
+        dialLastX = e.clientX;
+        dialLastY = e.clientY;
+        jogDialEl.classList.add('dragging', 'pressed');
+        jogDialEl.setPointerCapture(e.pointerId);
+
+        // Long press (650ms) resets timer
+        dialPressTimer = setTimeout(() => {
+          if (dialDragging && !dialDidRotate) {
+            dialLongPressed = true;
+            resetTimer();
+            jogDialEl.classList.remove('pressed');
+          }
+        }, 650);
+      });
+
+      jogDialEl.addEventListener('pointermove', (e) => {
+        if (!dialDragging) return;
+        const polar = getPointerPolar(e);
+        let delta;
+        if (polar.radius >= 12) {
+          delta = polar.angle - dialLastAngle;
+          if (delta > 180) delta -= 360;
+          if (delta < -180) delta += 360;
+        } else {
+          // Near the center, fall back smoothly to linear vertical/horizontal drag
+          delta = (e.clientX - dialLastX - (e.clientY - dialLastY)) * 1.4;
+        }
+        dialLastAngle = polar.angle;
+        dialLastX = e.clientX;
+        dialLastY = e.clientY;
+
+        dialAccumDeg += delta;
+        const STEP_DEG = 14; // ~25 clicks per full 360° turn
+
+        if (Math.abs(dialAccumDeg) >= STEP_DEG) {
+          dialDidRotate = true;
+          jogDialEl.classList.remove('pressed');
+          if (dialPressTimer) {
+            clearTimeout(dialPressTimer);
+            dialPressTimer = null;
+          }
+
+          const steps = Math.trunc(dialAccumDeg / STEP_DEG);
+          dialAccumDeg -= steps * STEP_DEG;
+
+          // Hold Shift for fine 10-second steps, otherwise 1-minute steps (like real Haish timer)
+          const unitSec = e.shiftKey ? 10 : 60;
+          adjustTimerBy(steps * unitSec, steps * STEP_DEG);
+        }
+      });
+
+      function finishDialPointer(e) {
+        if (!dialDragging) return;
+        dialDragging = false;
+        jogDialEl.classList.remove('dragging', 'pressed');
+        if (dialPressTimer) {
+          clearTimeout(dialPressTimer);
+          dialPressTimer = null;
+        }
+        if (jogDialEl.hasPointerCapture(e.pointerId)) {
+          jogDialEl.releasePointerCapture(e.pointerId);
+        }
+
+        if (!dialDidRotate && !dialLongPressed) {
+          const now = Date.now();
+          if (now - lastTapTime < 300) {
+            lastTapTime = 0;
+            resetTimer();
+          } else {
+            lastTapTime = now;
+            toggleTimer();
+          }
+        }
+      }
+
+      jogDialEl.addEventListener('pointerup', finishDialPointer);
+      jogDialEl.addEventListener('pointercancel', finishDialPointer);
+
+      // Mouse wheel over jog shuttle
+      jogDialEl.addEventListener(
+        'wheel',
+        (e) => {
+          e.preventDefault();
+          const dir = e.deltaY < 0 ? 1 : -1;
+          const unitSec = e.shiftKey ? 10 : 60;
+          adjustTimerBy(dir * unitSec, dir * 15);
+        },
+        { passive: false }
+      );
+
+      // Keyboard on jog shuttle
+      jogDialEl.addEventListener('keydown', (e) => {
+        const unit = e.shiftKey ? 10 : 60;
+        if (e.key === 'ArrowUp' || e.key === 'ArrowRight') {
+          e.preventDefault();
+          adjustTimerBy(unit);
+        } else if (e.key === 'ArrowDown' || e.key === 'ArrowLeft') {
+          e.preventDefault();
+          adjustTimerBy(-unit);
+        } else if (e.key === ' ' || e.key === 'Enter') {
+          e.preventDefault();
+          toggleTimer();
+        } else if (e.key === 'r' || e.key === 'R') {
+          e.preventDefault();
+          resetTimer();
+        }
+      });
+
+      // LCD direct click / double-click / wheel
+      let lcdTapTime = 0;
+      lcdBezelEl.addEventListener('click', () => {
+        const now = Date.now();
+        if (now - lcdTapTime < 280) {
+          lcdTapTime = 0;
+          resetTimer();
+        } else {
+          lcdTapTime = now;
+          toggleTimer();
+        }
+      });
+
+      lcdBezelEl.addEventListener(
+        'wheel',
+        (e) => {
+          e.preventDefault();
+          const dir = e.deltaY < 0 ? 1 : -1;
+          adjustTimerBy(dir * (e.shiftKey ? 10 : 60), dir * 15);
+        },
+        { passive: false }
+      );
+
+      // Global shortcuts when not typing in an input
+      window.addEventListener('keydown', (e) => {
+        const active = document.activeElement;
+        const tag = active?.tagName;
+        if (tag === 'INPUT' || tag === 'TEXTAREA' || tag === 'SELECT' || active?.isContentEditable) return;
+        if (paperModalBackdrop.classList.contains('open')) {
+          if (e.key === 'Escape') closePaperModal();
+          return;
+        }
+
+        if (e.key === ' ') {
+          e.preventDefault();
+          toggleTimer();
+        } else if (e.key === 'ArrowUp') {
+          e.preventDefault();
+          adjustTimerBy(e.shiftKey ? 10 : 60);
+        } else if (e.key === 'ArrowDown') {
+          e.preventDefault();
+          adjustTimerBy(e.shiftKey ? -10 : -60);
+        } else if (e.key === 'r' || e.key === 'R') {
+          e.preventDefault();
+          resetTimer();
+        }
+      });
+
+      // Quick preset chips
+      document.querySelectorAll('.preset-chip').forEach((btn) => {
+        btn.addEventListener('click', () => {
+          const min = Number(btn.dataset.min);
+          if (min === 0) resetTimer();
+          else setTimerMinutes(min);
+        });
+      });
+
+      /* =====================================================
+         6. TOOLBAR CONTROLS & PAPER CARD MODAL
+         ===================================================== */
+      const toolbarEl = document.getElementById('toolbar');
+      const toolbarToggleBtn = document.getElementById('toolbarToggleBtn');
+      const toolbarToggleLabel = document.getElementById('toolbarToggleLabel');
+      const resetChecksBtn = document.getElementById('resetChecksBtn');
+      const fontToggleBtn = document.getElementById('fontToggleBtn');
+      const soundToggleBtn = document.getElementById('soundToggleBtn');
+      const openPaperBtn = document.getElementById('openPaperBtn');
+      const paperLipEl = document.getElementById('paperLip');
+      const paperModalBackdrop = document.getElementById('paperModalBackdrop');
+      const closePaperBtn = document.getElementById('closePaperBtn');
+      const insertPaperDoneBtn = document.getElementById('insertPaperDoneBtn');
+      const cardListEl = document.getElementById('cardList');
+      const newBlankCardBtn = document.getElementById('newBlankCardBtn');
+      const clearCurrentCardBtn = document.getElementById('clearCurrentCardBtn');
+
+      // Expand / Collapse Top Toolbar
+      function setToolbarExpanded(expanded) {
+        toolbarEl.classList.toggle('expanded', expanded);
+        toolbarToggleBtn.setAttribute('aria-expanded', String(expanded));
+        toolbarToggleLabel.textContent = expanded ? '접기' : '도구 열기';
+      }
+
+      toolbarToggleBtn.addEventListener('click', () => {
+        const next = !toolbarEl.classList.contains('expanded');
+        setToolbarExpanded(next);
+        playDialTick(next);
+      });
+
+      // Reset all toggles to ✕ with satisfying cascading mechanical ripple
+      resetChecksBtn.addEventListener('click', () => {
+        const card = getActiveCard();
+        let delay = 0;
+        let anyChanged = false;
+        card.tasks.forEach((t, idx) => {
+          if (t.done) {
+            anyChanged = true;
+            setTimeout(() => {
+              setTaskDone(idx, false);
+            }, delay);
+            delay += 38;
+          }
+        });
+        if (!anyChanged) {
+          playToggleClack(false);
+        }
+      });
+
+      // Font toggle (손글씨 <-> 깔끔 고딕)
+      function applyFontMode() {
+        const isClean = state.fontMode === 'clean';
+        document.body.classList.toggle('font-clean', isClean);
+        fontToggleBtn.classList.toggle('active', isClean);
+        fontToggleBtn.textContent = isClean ? '고딕' : '손글씨';
+      }
+
+      fontToggleBtn.addEventListener('click', () => {
+        state.fontMode = state.fontMode === 'clean' ? 'hand' : 'clean';
+        applyFontMode();
+        saveState();
+      });
+
+      // Sound toggle
+      function applySoundMode() {
+        soundEnabled = state.soundEnabled !== false;
+        soundToggleBtn.classList.toggle('active', soundEnabled);
+        soundToggleBtn.textContent = soundEnabled ? '🔊' : '🔇';
+      }
+
+      soundToggleBtn.addEventListener('click', () => {
+        state.soundEnabled = !soundEnabled;
+        applySoundMode();
+        saveState();
+        if (soundEnabled) playDialTick(true);
+      });
+
+      // Paper Card Modal ("종이 꺼내기 / 갈아끼우기")
+      let openColorPickerCardId = null;
+
+      function renderCardListModal() {
+        cardListEl.innerHTML = '';
+        state.cards.forEach((card) => {
+          const colorObj = getPaperColorObj(card.paperColor);
+          const isPickerOpen = openColorPickerCardId === card.id;
+          const item = document.createElement('div');
+          item.className = 'card-item' + (card.id === state.activeCardId ? ' selected' : '');
+          item.style.background = `linear-gradient(180deg, ${colorObj.mid} 0%, ${colorObj.swatch} 100%)`;
+
+          const filledCount = card.tasks.filter((t) => t.text.trim().length > 0).length;
+          const doneCount = card.tasks.filter((t) => t.done).length;
+
+          const mainRow = document.createElement('div');
+          mainRow.className = 'card-item-main';
+
+          const info = document.createElement('div');
+          info.className = 'card-item-info';
+          info.innerHTML = `
+            <span class="card-item-name"></span>
+            <span class="card-item-meta">${colorObj.name} 종이 · 항목 ${filledCount}개 · 완료 ${doneCount}개</span>
+          `;
+          info.querySelector('.card-item-name').textContent = card.name;
+
+          mainRow.addEventListener('click', (e) => {
+            if (e.target.closest('button')) return;
+            state.activeCardId = card.id;
+            saveState();
+            renderActiveCard();
+            renderCardListModal();
+          });
+
+          const actions = document.createElement('div');
+          actions.className = 'card-item-actions';
+
+          // Current paper color swatch button -> toggles inline color selector for this card
+          const colorBtn = document.createElement('button');
+          colorBtn.type = 'button';
+          colorBtn.className = 'card-color-btn' + (isPickerOpen ? ' open' : '');
+          colorBtn.style.background = colorObj.swatch;
+          colorBtn.title = `종이 색상 변경 (현재: ${colorObj.name})`;
+          colorBtn.setAttribute('aria-label', `${card.name} 종이 색상 변경`);
+          colorBtn.setAttribute('aria-expanded', String(isPickerOpen));
+          colorBtn.addEventListener('click', (e) => {
+            e.stopPropagation();
+            openColorPickerCardId = isPickerOpen ? null : card.id;
+            playDialTick(!isPickerOpen);
+            renderCardListModal();
+          });
+          actions.appendChild(colorBtn);
+
+          const renameBtn = document.createElement('button');
+          renameBtn.type = 'button';
+          renameBtn.className = 'icon-btn';
+          renameBtn.title = '이름 변경';
+          renameBtn.textContent = '✏️';
+          renameBtn.addEventListener('click', (e) => {
+            e.stopPropagation();
+            const nextName = prompt('종이 카드 이름을 입력하세요:', card.name);
+            if (nextName && nextName.trim()) {
+              card.name = nextName.trim();
+              saveState();
+              renderActiveCard();
+              renderCardListModal();
+            }
+          });
+          actions.appendChild(renameBtn);
+
+          const copyBtn = document.createElement('button');
+          copyBtn.type = 'button';
+          copyBtn.className = 'icon-btn';
+          copyBtn.title = '이 종이 복제';
+          copyBtn.textContent = '📋';
+          copyBtn.addEventListener('click', (e) => {
+            e.stopPropagation();
+            const nextColIdx = (PAPER_COLORS.findIndex((p) => p.id === card.paperColor) + 1) % PAPER_COLORS.length;
+            const copy = {
+              id: 'card-' + Date.now(),
+              name: `${card.name} (복사)`,
+              paperColor: PAPER_COLORS[nextColIdx].id,
+              categories: [...card.categories],
+              tasks: card.tasks.map((t) => ({ text: t.text, done: false })),
+            };
+            state.cards.push(copy);
+            state.activeCardId = copy.id;
+            saveState();
+            renderActiveCard();
+            renderCardListModal();
+          });
+          actions.appendChild(copyBtn);
+
+          if (state.cards.length > 1) {
+            const delBtn = document.createElement('button');
+            delBtn.type = 'button';
+            delBtn.className = 'icon-btn danger';
+            delBtn.title = '삭제';
+            delBtn.textContent = '🗑';
+            delBtn.addEventListener('click', (e) => {
+              e.stopPropagation();
+              if (!confirm(`'${card.name}' 종이 카드를 삭제할까요?`)) return;
+              state.cards = state.cards.filter((c) => c.id !== card.id);
+              if (state.activeCardId === card.id) {
+                state.activeCardId = state.cards[0].id;
+              }
+              if (openColorPickerCardId === card.id) {
+                openColorPickerCardId = null;
+              }
+              saveState();
+              renderActiveCard();
+              renderCardListModal();
+            });
+            actions.appendChild(delBtn);
+          }
+
+          mainRow.appendChild(info);
+          mainRow.appendChild(actions);
+          item.appendChild(mainRow);
+
+          if (isPickerOpen) {
+            const picker = document.createElement('div');
+            picker.className = 'card-color-picker';
+            picker.addEventListener('click', (e) => e.stopPropagation());
+
+            const label = document.createElement('span');
+            label.className = 'card-color-picker-label';
+            label.textContent = '색상 선택';
+            picker.appendChild(label);
+
+            const swatches = document.createElement('div');
+            swatches.className = 'paper-swatches';
+            swatches.setAttribute('role', 'radiogroup');
+            swatches.setAttribute('aria-label', `${card.name} 색상 선택`);
+
+            PAPER_COLORS.forEach((col) => {
+              const sBtn = document.createElement('button');
+              sBtn.type = 'button';
+              sBtn.className = 'swatch-btn' + (col.id === card.paperColor ? ' active' : '');
+              sBtn.style.background = col.swatch;
+              sBtn.title = col.name;
+              sBtn.setAttribute('role', 'radio');
+              sBtn.setAttribute('aria-label', col.name);
+              sBtn.setAttribute('aria-checked', String(col.id === card.paperColor));
+              sBtn.addEventListener('click', (e) => {
+                e.stopPropagation();
+                card.paperColor = col.id;
+                openColorPickerCardId = null;
+                playDialTick(true);
+                saveState();
+                renderActiveCard();
+                renderCardListModal();
+              });
+              swatches.appendChild(sBtn);
+            });
+
+            picker.appendChild(swatches);
+            item.appendChild(picker);
+          }
+
+          cardListEl.appendChild(item);
+        });
+      }
+
+      function openPaperModal() {
+        openColorPickerCardId = null;
+        playPaperSlide();
+        deviceEl.classList.add('paper-out');
+        renderCardListModal();
+        renderNewSheetSwatches();
+        paperModalBackdrop.classList.add('open');
+      }
+
+      function closePaperModal() {
+        paperModalBackdrop.classList.remove('open');
+        playPaperSlide();
+        setTimeout(() => {
+          deviceEl.classList.remove('paper-out');
+        }, 80);
+      }
+
+      openPaperBtn.addEventListener('click', openPaperModal);
+      paperLipEl.addEventListener('click', openPaperModal);
+      closePaperBtn.addEventListener('click', closePaperModal);
+      insertPaperDoneBtn.addEventListener('click', closePaperModal);
+      paperModalBackdrop.addEventListener('click', (e) => {
+        if (e.target === paperModalBackdrop) closePaperModal();
+      });
+
+      function addNewColoredSheet() {
+        const rawName = (newSheetNameInputEl.value || '').trim();
+        const colObj = getPaperColorObj(selectedNewSheetColor);
+        const name = rawName || `${colObj.name} 종이 ${state.cards.length + 1}`;
+        const newCard = {
+          id: 'card-' + Date.now(),
+          name,
+          paperColor: selectedNewSheetColor,
+          categories: ['', ''],
+          tasks: Array.from({ length: 10 }, () => ({ text: '', done: false })),
+        };
+        state.cards.push(newCard);
+        state.activeCardId = newCard.id;
+        newSheetNameInputEl.value = '';
+        // Advance default next color for convenience
+        const nextIdx = (PAPER_COLORS.findIndex((p) => p.id === selectedNewSheetColor) + 1) % PAPER_COLORS.length;
+        selectedNewSheetColor = PAPER_COLORS[nextIdx].id;
+        saveState();
+        renderActiveCard();
+        renderCardListModal();
+        renderNewSheetSwatches();
+        playPaperSlide();
+      }
+
+      newBlankCardBtn.addEventListener('click', addNewColoredSheet);
+      newSheetNameInputEl.addEventListener('keydown', (e) => {
+        if (e.key === 'Enter') {
+          e.preventDefault();
+          addNewColoredSheet();
+        }
+      });
+
+      clearCurrentCardBtn.addEventListener('click', () => {
+        const cur = getActiveCard();
+        if (!confirm(`'${cur.name}' 카드의 내용을 모두 비울까요?`)) return;
+        cur.categories = ['', ''];
+        cur.tasks = Array.from({ length: 10 }, () => ({ text: '', done: false }));
+        saveState();
+        renderActiveCard();
+        renderCardListModal();
+      });
+
+      /* =====================================================
+         7. PWA SERVICE WORKER & ANDROID INSTALL PROMPT
+         ===================================================== */
+      const installAppBtn = document.getElementById('installAppBtn');
+      let deferredInstallPrompt = null;
+
+      window.addEventListener('beforeinstallprompt', (e) => {
+        e.preventDefault();
+        deferredInstallPrompt = e;
+        if (installAppBtn) {
+          installAppBtn.style.display = 'inline-flex';
+        }
+      });
+
+      if (installAppBtn) {
+        installAppBtn.addEventListener('click', async () => {
+          if (!deferredInstallPrompt) return;
+          deferredInstallPrompt.prompt();
+          try {
+            await deferredInstallPrompt.userChoice;
+          } catch {
+            // Ignore prompt dismissal error
+          }
+          deferredInstallPrompt = null;
+          installAppBtn.style.display = 'none';
+        });
+      }
+
+      window.addEventListener('appinstalled', () => {
+        deferredInstallPrompt = null;
+        if (installAppBtn) {
+          installAppBtn.style.display = 'none';
+        }
+      });
+
+      if ('serviceWorker' in navigator && (location.protocol === 'https:' || location.hostname === 'localhost' || location.hostname === '127.0.0.1')) {
+        window.addEventListener('load', () => {
+          navigator.serviceWorker.register('./sw.js').catch(() => {});
+        });
+      }
+
+      /* =====================================================
+         8. BOOTSTRAP
+         ===================================================== */
+      initLcdDigits();
+      buildChecklistRows();
+      renderNewSheetSwatches();
+      applyFontMode();
+      applySoundMode();
+      renderActiveCard();
+      renderTimerDisplay();
+    })();
+  </script>
+</body>
+</html>
